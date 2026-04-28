@@ -17,6 +17,7 @@ let depotMarker = null;
 let tempMarker = null;
 const pointMarkers = new Map();
 let routeLayers = [];
+let mapResizeFrame = null;
 
 const map = L.map("map").setView([state.depot.lat, state.depot.lng], 12);
 L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -65,9 +66,12 @@ init();
 function init() {
   renderAll();
   bindEvents();
+  scheduleMapResize();
 }
 
 function bindEvents() {
+  window.addEventListener("resize", scheduleMapResize);
+
   map.on("click", (e) => {
     if (setDepotMode) {
       state.depot = { id: "depot", name: "차고지", lat: e.latlng.lat, lng: e.latlng.lng };
@@ -606,12 +610,14 @@ function renderResults() {
           <h3>${escapeHtml(route.vehicle.name)}</h3>
           <p>수거지 ${route.stops.length}개 / 적재 ${round1(s.load)}/${route.vehicle.capacity} / 거리 ${round1(s.distanceKm)}km / 종료 ${formatTime(s.endTime)}</p>
         </header>
-        <table>
-          <thead>
-            <tr><th>#</th><th>도착/시작</th><th>수거지</th><th>수거량</th><th>대기</th><th>출발</th></tr>
-          </thead>
-          <tbody>${rows}</tbody>
-        </table>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>#</th><th>도착/시작</th><th>수거지</th><th>수거량</th><th>대기</th><th>출발</th></tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
       </div>
     `;
   }).join("");
@@ -661,6 +667,14 @@ function renderRoutesOnMap(result) {
 function clearRouteLayers() {
   routeLayers.forEach((layer) => map.removeLayer(layer));
   routeLayers = [];
+}
+
+function scheduleMapResize() {
+  if (mapResizeFrame) cancelAnimationFrame(mapResizeFrame);
+  mapResizeFrame = requestAnimationFrame(() => {
+    map.invalidateSize();
+    mapResizeFrame = null;
+  });
 }
 
 function saveAndRender() {
